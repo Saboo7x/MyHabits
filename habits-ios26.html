@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Habits">
+    <title>Habits - iOS 26</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        :root {
+            --bg-primary: #f5f5f7;
+            --bg-secondary: #ffffff;
+            --glass-bg: rgba(255, 255, 255, 0.7);
+            --glass-border: rgba(0, 0, 0, 0.1);
+            --accent-color: #007aff;
+            --accent-glow: rgba(0, 122, 255, 0.3);
+            --text-primary: #000000;
+            --text-secondary: #6e6e73;
+            --text-tertiary: #9e9ea4;
+            --success-color: #ff9500;
+            --danger-color: #ff3b30;
+            --shadow: rgba(0, 0, 0, 0.1);
+        }
+
+        [data-theme="dark"] {
+            --bg-primary: #000000;
+            --bg-secondary: #1c1c1e;
+            --glass-bg: rgba(28, 28, 30, 0.7);
+            --glass-border: rgba(255, 255, 255, 0.1);
+            --accent-color: #0a84ff;
+            --accent-glow: rgba(10, 132, 255, 0.3);
+            --text-primary: #ffffff;
+            --text-secondary: #98989d;
+            --text-tertiary: #636366;
+            --success-color: #ff9500;
+            --danger-color: #ff453a;
+            --shadow: rgba(0, 0, 0, 0.5);
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            padding: 20px;
+            padding-top: max(20px, env(safe-area-inset-top));
+            padding-bottom: max(20px, env(safe-area-inset-bottom));
+            transition: background 0.3s ease, color 0.3s ease;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        /* Header */
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 24px;
+        }
+
+        .header h1 {
+            font-size: 2rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        .theme-toggle {
+            width: 44px;
+            height: 44px;
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.3rem;
+            transition: all 0.3s ease;
+        }
+
+        .theme-toggle:active {
+            transform: scale(0.9);
+        }
+
+        /* Month Overview */
+        .month-overview {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 20px;
+            padding: 16px;
+            margin-bottom: 24px;
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .month-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .month-header h2 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            letter-spacing: -0.5px;
+        }
+
+        .month-nav {
+            display: flex;
+            gap: 8px;
+        }
+
+        .month-nav button {
+            width: 32px;
+            height: 32px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--glass-border);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 1rem;
+            color: var(--text-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+        }
+
+        .month-nav button:active {
+            transform: scale(0.9);
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 4px;
+        }
+
+        .calendar-day-label {
+            text-align: center;
+            color: var(--text-tertiary);
+            font-size: 0.65rem;
+            font-weight: 600;
+            padding: 2px;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: relative;
+        }
+
+        .calendar-day:hover {
+            background: var(--accent-color);
+            color: white;
+        }
+
+        .calendar-day.other-month {
+            opacity: 0.3;
+        }
+
+        .calendar-day.today {
+            background: var(--accent-color);
+            color: white;
+            box-shadow: 0 2px 8px var(--accent-glow);
+        }
+
+        .calendar-day.has-habits::after {
+            content: '';
+            position: absolute;
+            bottom: 2px;
+            width: 3px;
+            height: 3px;
+            background: #ff9500;
+            border-radius: 50%;
+        }
+
+        .calendar-day.today.has-habits::after {
+            background: white;
+        }
+
+        /* Current Date Display */
+        .current-date {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 20px;
+            text-align: center;
+            box-shadow: 0 4px 16px var(--shadow);
+        }
+
+        .current-date h3 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: var(--accent-color);
+            letter-spacing: -0.5px;
+        }
+
+        /* Habits List */
+        .habits-section h2 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin-bottom: 16px;
+            letter-spacing: -0.5px;
+        }
+
+        .habits-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 640px) {
+            .habits-list {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 400px) {
+            .habits-list {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .habit-item {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 14px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            box-shadow: 0 4px 16px var(--shadow);
+            transition: all 0.3s ease;
+            min-height: 60px;
+        }
+
+        .habit-item.completed {
+            background: linear-gradient(135deg, #ff9500 0%, #ffb340 100%);
+            border-color: #ff9500;
+            color: white;
+        }
+
+        .habit-content {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .habit-checkbox {
+            width: 26px;
+            height: 26px;
+            border: 2px solid var(--glass-border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            background: var(--bg-secondary);
+            flex-shrink: 0;
+        }
+
+        .habit-item.completed .habit-checkbox {
+            background: white;
+            border-color: white;
+            color: #ff9500;
+        }
+
+        .habit-checkbox::after {
+            content: '✓';
+            font-size: 0.9rem;
+            font-weight: 800;
+            opacity: 0;
+            transform: scale(0);
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .habit-item.completed .habit-checkbox::after {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        .habit-name {
+            font-size: 0.95rem;
+            font-weight: 600;
+            letter-spacing: -0.3px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .habit-delete {
+            width: 28px;
+            height: 28px;
+            background: transparent;
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            color: var(--text-secondary);
+            font-size: 1.1rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s ease;
+            font-weight: 400;
+        }
+
+        .habit-delete:active {
+            transform: scale(0.9);
+        }
+
+        .habit-delete:hover {
+            background: var(--danger-color);
+            border-color: var(--danger-color);
+            color: white;
+        }
+
+        /* Add Habit */
+        .add-habit {
+            background: var(--glass-bg);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid var(--glass-border);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 16px var(--shadow);
+            display: flex;
+            gap: 12px;
+        }
+
+        .add-habit input {
+            flex: 1;
+            background: var(--bg-secondary);
+            border: 1px solid var(--glass-border);
+            border-radius: 12px;
+            padding: 12px 16px;
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            transition: all 0.3s ease;
+        }
+
+        .add-habit input:focus {
+            outline: none;
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px var(--accent-glow);
+        }
+
+        .add-habit button {
+            background: var(--accent-color);
+            border: none;
+            border-radius: 12px;
+            padding: 12px 24px;
+            color: white;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            box-shadow: 0 2px 8px var(--accent-glow);
+        }
+
+        .add-habit button:active {
+            transform: scale(0.95);
+        }
+
+        /* Day Detail Modal */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: all;
+        }
+
+        .modal {
+            background: var(--glass-bg);
+            backdrop-filter: blur(40px);
+            -webkit-backdrop-filter: blur(40px);
+            border: 1px solid var(--glass-border);
+            border-radius: 24px;
+            padding: 28px;
+            max-width: 400px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+            box-shadow: 0 20px 60px var(--shadow);
+            transform: scale(0.9) translateY(20px);
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+        }
+
+        .modal-overlay.active .modal {
+            transform: scale(1) translateY(0);
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-header h3 {
+            font-size: 1.4rem;
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        .modal-close {
+            width: 32px;
+            height: 32px;
+            background: var(--bg-secondary);
+            border: 1px solid var(--glass-border);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: all 0.2s ease;
+        }
+
+        .modal-close:active {
+            transform: scale(0.9);
+        }
+
+        /* Celebration Animation */
+        @keyframes celebrate {
+            0% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+            }
+        }
+
+        .habit-item.celebrating {
+            animation: celebrate 0.5s ease;
+        }
+
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background: var(--accent-color);
+            pointer-events: none;
+            z-index: 2000;
+        }
+
+        @keyframes confetti-fall {
+            to {
+                transform: translateY(100vh) rotate(360deg);
+                opacity: 0;
+            }
+        }
+
+        /* Empty State */
+        .empty-state {
+            text-align: center;
+            padding: 40px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 12px;
+        }
+
+        .empty-state-text {
+            font-size: 1rem;
+            font-weight: 600;
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.6rem;
+            }
+
+            .calendar-day {
+                font-size: 0.75rem;
+            }
+
+            .habit-name {
+                font-size: 0.95rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>Habits</h1>
+            <div class="theme-toggle" id="themeToggle">🌙</div>
+        </div>
+
+        <div class="month-overview">
+            <div class="month-header">
+                <h2 id="monthName">Februar 2025</h2>
+                <div class="month-nav">
+                    <button id="prevMonth">←</button>
+                    <button id="nextMonth">→</button>
+                </div>
+            </div>
+            <div class="calendar-grid" id="calendar"></div>
+        </div>
+
+        <div class="current-date">
+            <h3 id="currentDate">Heute - Montag, 3. Februar 2025</h3>
+        </div>
+
+        <div class="habits-section">
+            <h2>Meine Habits</h2>
+            <div class="habits-list" id="habitsList"></div>
+            <div class="add-habit">
+                <input type="text" id="newHabitInput" placeholder="Neue Habit hinzufügen...">
+                <button id="addHabitBtn">+</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal-overlay" id="dayModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modalDate">1. Februar 2025</h3>
+                <div class="modal-close" id="closeModal">×</div>
+            </div>
+            <div class="habits-list" id="modalHabitsList"></div>
+        </div>
+    </div>
+
+    <script>
+        // Data Storage
+        let habits = JSON.parse(localStorage.getItem('habits')) || [];
+        let completedHabits = JSON.parse(localStorage.getItem('completedHabits')) || {};
+        let currentDate = new Date();
+        let viewingDate = new Date();
+        let currentMonth = new Date();
+
+        // Theme Management
+        const themeToggle = document.getElementById('themeToggle');
+        const theme = localStorage.getItem('theme') || 'light';
+        document.documentElement.setAttribute('data-theme', theme);
+        themeToggle.textContent = theme === 'dark' ? '☀️' : '🌙';
+
+        themeToggle.addEventListener('click', () => {
+            const newTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+            document.documentElement.setAttribute('data-theme', newTheme);
+            localStorage.setItem('theme', newTheme);
+            themeToggle.textContent = newTheme === 'dark' ? '☀️' : '🌙';
+        });
+
+        // Helper Functions
+        function getDateKey(date) {
+            return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`;
+        }
+
+        function formatDate(date) {
+            const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
+            const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+            return `${days[date.getDay()]}, ${date.getDate()}. ${months[date.getMonth()]} ${date.getFullYear()}`;
+        }
+
+        function isToday(date) {
+            return getDateKey(date) === getDateKey(currentDate);
+        }
+
+        function isSameMonth(date1, date2) {
+            return date1.getMonth() === date2.getMonth() && date1.getFullYear() === date2.getFullYear();
+        }
+
+        // Confetti Animation
+        function createConfetti(x, y) {
+            const colors = ['#007aff', '#ff9500', '#ff3b30', '#ffb340', '#5856d6'];
+            for (let i = 0; i < 30; i++) {
+                const confetti = document.createElement('div');
+                confetti.className = 'confetti';
+                confetti.style.left = x + 'px';
+                confetti.style.top = y + 'px';
+                confetti.style.background = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.transform = `rotate(${Math.random() * 360}deg)`;
+                confetti.style.animation = `confetti-fall ${1 + Math.random()}s linear forwards`;
+                confetti.style.setProperty('--tx', (Math.random() - 0.5) * 200 + 'px');
+                document.body.appendChild(confetti);
+                
+                setTimeout(() => confetti.remove(), 2000);
+            }
+        }
+
+        // Render Calendar
+        function renderCalendar() {
+            const calendar = document.getElementById('calendar');
+            const monthName = document.getElementById('monthName');
+            
+            const year = currentMonth.getFullYear();
+            const month = currentMonth.getMonth();
+            
+            const months = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+            monthName.textContent = `${months[month]} ${year}`;
+            
+            calendar.innerHTML = '';
+            
+            // Day labels
+            const dayLabels = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'];
+            dayLabels.forEach(label => {
+                const div = document.createElement('div');
+                div.className = 'calendar-day-label';
+                div.textContent = label;
+                calendar.appendChild(div);
+            });
+            
+            // First day of month
+            const firstDay = new Date(year, month, 1);
+            const startDay = firstDay.getDay();
+            
+            // Days in previous month
+            const prevMonth = new Date(year, month, 0);
+            const prevMonthDays = prevMonth.getDate();
+            
+            // Add previous month days
+            for (let i = startDay - 1; i >= 0; i--) {
+                const day = prevMonthDays - i;
+                const date = new Date(year, month - 1, day);
+                const dayDiv = createDayElement(date, true);
+                calendar.appendChild(dayDiv);
+            }
+            
+            // Days in current month
+            const daysInMonth = new Date(year, month + 1, 0).getDate();
+            for (let day = 1; day <= daysInMonth; day++) {
+                const date = new Date(year, month, day);
+                const dayDiv = createDayElement(date, false);
+                calendar.appendChild(dayDiv);
+            }
+            
+            // Add next month days to fill grid
+            const totalCells = calendar.children.length - 7; // Subtract day labels
+            const remainingCells = 42 - totalCells;
+            for (let day = 1; day <= remainingCells; day++) {
+                const date = new Date(year, month + 1, day);
+                const dayDiv = createDayElement(date, true);
+                calendar.appendChild(dayDiv);
+            }
+        }
+
+        function createDayElement(date, otherMonth) {
+            const div = document.createElement('div');
+            div.className = 'calendar-day';
+            if (otherMonth) div.classList.add('other-month');
+            if (isToday(date)) div.classList.add('today');
+            
+            const dateKey = getDateKey(date);
+            if (completedHabits[dateKey] && completedHabits[dateKey].length > 0) {
+                div.classList.add('has-habits');
+            }
+            
+            div.textContent = date.getDate();
+            div.addEventListener('click', () => openDayModal(date));
+            
+            return div;
+        }
+
+        // Render Habits
+        function renderHabits() {
+            const habitsList = document.getElementById('habitsList');
+            const dateKey = getDateKey(viewingDate);
+            const currentDateDisplay = document.getElementById('currentDate');
+            
+            if (isToday(viewingDate)) {
+                currentDateDisplay.textContent = `Heute - ${formatDate(viewingDate)}`;
+            } else {
+                currentDateDisplay.textContent = formatDate(viewingDate);
+            }
+            
+            if (habits.length === 0) {
+                habitsList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <div class="empty-state-text">Keine Habits vorhanden.<br>Füge deine erste Habit hinzu!</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            habitsList.innerHTML = '';
+            habits.forEach((habit, index) => {
+                const isCompleted = completedHabits[dateKey]?.includes(habit.id);
+                
+                const habitDiv = document.createElement('div');
+                habitDiv.className = 'habit-item';
+                if (isCompleted) habitDiv.classList.add('completed');
+                
+                habitDiv.innerHTML = `
+                    <div class="habit-content">
+                        <div class="habit-checkbox"></div>
+                        <div class="habit-name">${habit.name}</div>
+                    </div>
+                    <button class="habit-delete">×</button>
+                `;
+                
+                const checkbox = habitDiv.querySelector('.habit-checkbox');
+                checkbox.addEventListener('click', () => toggleHabit(habit.id, dateKey, habitDiv));
+                
+                const deleteBtn = habitDiv.querySelector('.habit-delete');
+                deleteBtn.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    deleteHabit(habit.id);
+                });
+                
+                habitsList.appendChild(habitDiv);
+            });
+        }
+
+        function toggleHabit(habitId, dateKey, element) {
+            if (!completedHabits[dateKey]) {
+                completedHabits[dateKey] = [];
+            }
+            
+            const index = completedHabits[dateKey].indexOf(habitId);
+            if (index > -1) {
+                completedHabits[dateKey].splice(index, 1);
+                element.classList.remove('completed');
+            } else {
+                completedHabits[dateKey].push(habitId);
+                element.classList.add('completed');
+                element.classList.add('celebrating');
+                
+                // Confetti animation
+                const rect = element.getBoundingClientRect();
+                createConfetti(rect.left + rect.width / 2, rect.top + rect.height / 2);
+                
+                setTimeout(() => element.classList.remove('celebrating'), 500);
+            }
+            
+            localStorage.setItem('completedHabits', JSON.stringify(completedHabits));
+            renderCalendar();
+        }
+
+        // Add Habit
+        const addHabitBtn = document.getElementById('addHabitBtn');
+        const newHabitInput = document.getElementById('newHabitInput');
+
+        addHabitBtn.addEventListener('click', addHabit);
+        newHabitInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') addHabit();
+        });
+
+        function addHabit() {
+            const name = newHabitInput.value.trim();
+            if (!name) return;
+            
+            const habit = {
+                id: Date.now(),
+                name: name
+            };
+            
+            habits.push(habit);
+            localStorage.setItem('habits', JSON.stringify(habits));
+            newHabitInput.value = '';
+            renderHabits();
+        }
+
+        function deleteHabit(habitId) {
+            if (!confirm('Möchtest du diese Habit wirklich löschen?')) return;
+            
+            habits = habits.filter(h => h.id !== habitId);
+            
+            // Remove from completed habits
+            Object.keys(completedHabits).forEach(dateKey => {
+                completedHabits[dateKey] = completedHabits[dateKey].filter(id => id !== habitId);
+            });
+            
+            localStorage.setItem('habits', JSON.stringify(habits));
+            localStorage.setItem('completedHabits', JSON.stringify(completedHabits));
+            renderHabits();
+            renderCalendar();
+        }
+
+        // Day Modal
+        function openDayModal(date) {
+            viewingDate = new Date(date);
+            const modal = document.getElementById('dayModal');
+            const modalDate = document.getElementById('modalDate');
+            const modalHabitsList = document.getElementById('modalHabitsList');
+            
+            modalDate.textContent = formatDate(date);
+            
+            const dateKey = getDateKey(date);
+            
+            if (habits.length === 0) {
+                modalHabitsList.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-state-icon">📝</div>
+                        <div class="empty-state-text">Keine Habits vorhanden</div>
+                    </div>
+                `;
+            } else {
+                modalHabitsList.innerHTML = '';
+                habits.forEach(habit => {
+                    const isCompleted = completedHabits[dateKey]?.includes(habit.id);
+                    
+                    const habitDiv = document.createElement('div');
+                    habitDiv.className = 'habit-item';
+                    if (isCompleted) habitDiv.classList.add('completed');
+                    
+                    habitDiv.innerHTML = `
+                        <div class="habit-content">
+                            <div class="habit-checkbox"></div>
+                            <div class="habit-name">${habit.name}</div>
+                        </div>
+                    `;
+                    
+                    const checkbox = habitDiv.querySelector('.habit-checkbox');
+                    checkbox.addEventListener('click', () => {
+                        toggleHabit(habit.id, dateKey, habitDiv);
+                        if (isToday(date)) {
+                            renderHabits();
+                        }
+                    });
+                    
+                    modalHabitsList.appendChild(habitDiv);
+                });
+            }
+            
+            modal.classList.add('active');
+        }
+
+        document.getElementById('closeModal').addEventListener('click', () => {
+            document.getElementById('dayModal').classList.remove('active');
+            viewingDate = new Date();
+            renderHabits();
+        });
+
+        document.getElementById('dayModal').addEventListener('click', (e) => {
+            if (e.target.id === 'dayModal') {
+                document.getElementById('dayModal').classList.remove('active');
+                viewingDate = new Date();
+                renderHabits();
+            }
+        });
+
+        // Month Navigation
+        document.getElementById('prevMonth').addEventListener('click', () => {
+            currentMonth.setMonth(currentMonth.getMonth() - 1);
+            renderCalendar();
+        });
+
+        document.getElementById('nextMonth').addEventListener('click', () => {
+            currentMonth.setMonth(currentMonth.getMonth() + 1);
+            renderCalendar();
+        });
+
+        // Initial Render
+        renderCalendar();
+        renderHabits();
+    </script>
+</body>
+</html>
